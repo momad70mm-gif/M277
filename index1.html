@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VEXORA AI - Live Voice</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at top, #081c36, #02050a 70%);
+    color: #fff;
+    font-family: system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    padding: 20px;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    background: rgba(6, 24, 48, 0.85);
+    border: 1px solid rgba(0, 210, 255, 0.35);
+    padding: 12px;
+    border-radius: 14px;
+  }
+  select, button {
+    background: #07192f;
+    color: #fff;
+    border: 1px solid #00d2ff;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  button.primary {
+    background: #00d2ff;
+    color: #02050a;
+    font-weight: 700;
+  }
+  .orb {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #00ffcc 0%, #00d2ff 55%, #062852 100%);
+    box-shadow: 0 0 40px rgba(0, 210, 255, 0.55);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .orb.speaking {
+    transform: scale(1.12);
+    box-shadow: 0 0 70px rgba(0, 255, 204, 0.85);
+  }
+  #status {
+    font-size: 15px;
+    color: #7eeeff;
+    min-height: 24px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+  <div class="controls">
+    <select id="langSelect">
+      <option value="ar-SA">العربية (السعودية)</option>
+      <option value="ar-EG">العربية (مصر)</option>
+      <option value="en-US">English (US)</option>
+      <option value="en-GB">English (UK)</option>
+    </select>
+    <select id="voiceSelect"></select>
+    <button class="primary" id="talkBtn">ابدأ التحدث</button>
+  </div>
+
+  <div class="orb" id="orb"></div>
+  <div id="status">جاهز — اضغط ابدأ التحدث</div>
+
+<script>
+  const langSelect = document.getElementById('langSelect');
+  const voiceSelect = document.getElementById('voiceSelect');
+  const talkBtn = document.getElementById('talkBtn');
+  const orb = document.getElementById('orb');
+  const statusEl = document.getElementById('status');
+
+  let voices = [];
+  function loadVoices() {
+    voices = window.speechSynthesis.getVoices();
+    voiceSelect.innerHTML = '';
+    voices.forEach((v, i) => {
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = `${v.name} (${v.lang})`;
+      voiceSelect.appendChild(opt);
+    });
+  }
+  loadVoices();
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+
+  function speak(text) {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = langSelect.value;
+    const chosen = voices[voiceSelect.value];
+    if (chosen) u.voice = chosen;
+    u.onstart = () => { orb.classList.add('speaking'); statusEl.textContent = 'يتحدث...'; };
+    u.onend = () => { orb.classList.remove('speaking'); statusEl.textContent = 'جاهز'; };
+    window.speechSynthesis.speak(u);
+  }
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  talkBtn.onclick = () => {
+    if (!SR) {
+      statusEl.textContent = 'المتصفح لا يدعم التعرف الصوتي المباشر';
+      return;
+    }
+    const rec = new SR();
+    rec.lang = langSelect.value;
+    rec.onstart = () => { statusEl.textContent = 'أستمع إليك...'; };
+    rec.onresult = (e) => {
+      const heard = e.results[0][0].transcript;
+      statusEl.textContent = `سمعتك: ${heard}`;
+      speak(heard);
+    };
+    rec.onerror = () => { statusEl.textContent = 'تعذر التقاط الصوت، جرّب مرة ثانية'; };
+    rec.start();
+  };
+</script>
+</body>
+</html>
+
